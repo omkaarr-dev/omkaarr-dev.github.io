@@ -177,7 +177,15 @@ button:focus-visible{outline:2px solid var(--link);outline-offset:2px}
 .plate{border-radius:24px;padding:24px;background:var(--grey);min-width:0}
 .dark .plate{background:var(--panel)}
 .plate .scroll{overflow-x:auto}
-.plate svg{display:block;width:100%;height:auto;min-width:420px}
+.plate svg{display:block;width:100%;height:auto}
+/* Diagrams: always fit the screen. On phones, a tap opens them full screen, turned sideways if that makes them bigger. */
+.dv-hint{display:none;font-size:12px;opacity:.65;margin-top:8px}
+@media (max-width:700px){.dv-tap{cursor:zoom-in}.dv-hint{display:block}}
+.dv{position:fixed;inset:0;z-index:120;display:flex;align-items:center;justify-content:center;overflow:hidden;cursor:zoom-out;padding:max(16px,env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px))}
+.dv .dv-in{flex:none}
+.dv .dv-in svg{display:block;width:100%;height:auto;min-width:0!important;max-width:none!important}
+.dv p{position:absolute;left:0;right:0;bottom:calc(8px + env(safe-area-inset-bottom,0px));margin:0;text-align:center;font-size:12px;opacity:.6}
+
 .plate figcaption{font-size:13px;color:var(--muted);margin-top:14px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .dark .plate figcaption{color:var(--on-dark-muted)}
 figure.plate{margin:0}
@@ -210,6 +218,14 @@ figure.plate{margin:0}
 .chem td{padding:15px 12px 15px 0;border-bottom:1px solid var(--hair-dark)}
 .chem td:first-child{font-weight:600}
 .chem .sw{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:-2px;margin-right:8px}
+@media (max-width:600px){
+  .chem thead{display:none}
+  .chem tr{display:block;padding:14px 0;border-bottom:1px solid var(--hair-dark)}
+  .chem td{display:inline;padding:0;border:0;font-size:14px;color:var(--on-dark-muted)}
+  .chem td:first-child{display:block;font-size:16px;color:var(--on-dark);margin-bottom:4px}
+  .chem td:nth-child(2)::after,.chem td:nth-child(3)::after{content:", "}
+  .chem .sw{width:10px;height:10px;margin-right:5px;vertical-align:0}
+}
 
 /* Chips */
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:24px}
@@ -409,11 +425,11 @@ footer .in{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
           <rect class="box" x="16" y="182" width="122" height="40" rx="8"/><text x="77" y="206" text-anchor="middle">OLED and buttons</text>
           <rect class="box" x="382" y="18" width="122" height="40" rx="8"/><text x="443" y="42" text-anchor="middle">ESP32-S3 camera</text>
           <rect class="box" x="382" y="182" width="122" height="40" rx="8"/><text x="443" y="206" text-anchor="middle">SipSure app</text>
-          <path d="M138 38 L162 38 L162 96 L183 96" class="ln" marker-end="url(#a2)"/><text x="148" y="72" class="m">I²C</text>
-          <line x1="183" y1="120" x2="140" y2="120" class="ln" marker-end="url(#a2)"/><text x="144" y="112" class="m">const. I</text>
+          <path d="M138 38 L162 38 L162 96 L183 96" class="ln" marker-end="url(#a2)"/><text x="157" y="72" class="m" text-anchor="end">I²C</text>
+          <line x1="183" y1="120" x2="140" y2="120" class="ln" marker-end="url(#a2)"/><text x="146" y="112" class="m">drive</text>
           <path d="M183 144 L162 144 L162 202 L140 202" class="ln" marker-end="url(#a2)"/>
           <path d="M335 96 L358 96 L358 38 L380 38" class="ln" marker-end="url(#a2)"/><text x="364" y="72" class="m">UART</text>
-          <path d="M335 144 L358 144 L358 202 L380 202" class="ln" marker-end="url(#a2)"/><text x="366" y="168" class="m">geotagged</text><text x="366" y="182" class="m">readings</text>
+          <path d="M335 144 L358 144 L358 202 L380 202" class="ln" marker-end="url(#a2)"/><text x="364" y="158" class="m">geotagged</text><text x="364" y="172" class="m">readings</text>
         </svg>
         </div>
         <figcaption><span>Figure 3. System</span><span>Team Rano, five members</span></figcaption>
@@ -861,6 +877,34 @@ footer .in{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
   var clock=document.getElementById('clock');
   function tick(){ try{ clock.textContent=', where it\'s '+new Date().toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata',hour:'numeric',minute:'2-digit'})+' now'; }catch(e){} }
   tick(); setInterval(tick,30000);
+  /* Diagrams: on phones, tap to open full screen; wide ones turn sideways to use the whole screen. */
+  (function(){
+    var small=window.matchMedia('(max-width:700px)');
+    document.querySelectorAll('.scroll').forEach(function(box){
+      var svg=box.querySelector('svg'); if(!svg) return;
+      box.classList.add('dv-tap');
+      var hint=document.createElement('span'); hint.className='dv-hint'; hint.textContent='Tap the diagram to enlarge it';
+      box.parentNode.insertBefore(hint,box.nextSibling);
+      box.addEventListener('click',function(){
+        if(!small.matches) return;
+        var fig=box.closest('figure')||box, cs=getComputedStyle(fig), bg=cs.backgroundColor;
+        if(!bg||bg==='rgba(0, 0, 0, 0)'||bg==='transparent') bg=getComputedStyle(document.body).backgroundColor;
+        var v=document.createElement('div'); v.className='dv'; v.setAttribute('role','dialog'); v.setAttribute('aria-modal','true'); v.setAttribute('aria-label',svg.getAttribute('aria-label')||'Diagram'); v.tabIndex=-1;
+        v.style.background=bg; v.style.color=getComputedStyle(box).color;
+        var inner=document.createElement('div'); inner.className='dv-in'; var c=svg.cloneNode(true); c.removeAttribute('id'); inner.appendChild(c); v.appendChild(inner);
+        var p=document.createElement('p'); p.textContent='Tap anywhere to close'; v.appendChild(p);
+        var vb=svg.viewBox&&svg.viewBox.baseVal, ar=vb&&vb.width?vb.width/vb.height:(svg.clientWidth/svg.clientHeight);
+        var W=innerWidth-24, H=innerHeight-56, turn=ar>1.15 && H>W;
+        if(turn){ var w=Math.min(H, W*ar); inner.style.width=w+'px'; inner.style.transform='rotate(90deg)'; }
+        else { inner.style.width=Math.min(W, H*ar)+'px'; }
+        var last=document.activeElement;
+        function close(){ v.remove(); document.removeEventListener('keydown',key); document.body.style.overflow=''; if(last&&last.focus) last.focus(); }
+        function key(e){ if(e.key==='Escape') close(); }
+        v.addEventListener('click',close); document.addEventListener('keydown',key);
+        document.body.appendChild(v); document.body.style.overflow='hidden'; v.focus();
+      });
+    });
+  })();
 })();
 </script>
 </body>
